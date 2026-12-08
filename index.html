@@ -49,6 +49,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
 @keyframes pl{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
 svg{width:100%;height:auto;display:block}
+.sd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px;vertical-align:middle;background:#98a6ab}
+.sd.on{background:var(--up);box-shadow:0 0 6px var(--up);animation:glow 1.6s ease-out infinite}
+@keyframes glow{0%{box-shadow:0 0 0 0 var(--up)}100%{box-shadow:0 0 0 9px transparent}}
+@media (prefers-reduced-motion:reduce){.sd.on{animation:none}}
 #slot .card{margin:0;border-radius:0;border-width:1px 0 0}
 .row[aria-current="true"]{background:var(--chip)}
 .zb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
@@ -104,11 +108,20 @@ var $=function(i){return document.getElementById(i)};
 function f(x,c){return x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:c>=100?2:3})}
 function chips(){var c=[["all","الكل"],["uae","الإمارات"],["glob","عالمية"]];
 $("chips").innerHTML=c.map(function(x){return'<button aria-pressed="'+(flt===x[0])+'" data-f="'+x[0]+'">'+x[1]+'</button>'}).join("")}
+var HOL={us:["2026-12-25","2027-01-01","2027-01-18","2027-02-15","2027-03-26"],uae:["2027-01-01"]};
+function zt(tz,now){var p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now||new Date()).forEach(function(x){p[x.type]=x.value});
+return{wd:p.weekday,d:p.year+"-"+p.month+"-"+p.day,m:(+p.hour)*60+(+p.minute)}}
+function mstat(s,now){var uae=s[2]==="uae",t=zt(uae?"Asia/Dubai":"America/New_York",now),
+wk=t.wd!=="Sat"&&t.wd!=="Sun"&&HOL[uae?"uae":"us"].indexOf(t.d)<0;
+if(uae){var o=wk&&t.m>=600&&t.m<900;return{open:o,tip:o?"سوق الإمارات مفتوح":"سوق الإمارات مغلق. يتداول من 10:00 ص إلى 3:00 م بتوقيت الإمارات"}}
+var o2=wk&&t.m>=570&&t.m<960;return{open:o2,tip:o2?"السوق الأمريكي مفتوح (الجلسة العادية)":"الجلسة العادية للسوق الأمريكي مغلقة. قد يتوفر تداول قبل الافتتاح وبعد الإغلاق وليلاً"}}
+function dot(i){var st=mstat(S[i]);return'<i class="sd '+(st.open?"on":"off")+'" data-i="'+i+'" title="'+st.tip+'" role="img" aria-label="'+st.tip+'"></i>'}
+function dots(){document.querySelectorAll(".sd").forEach(function(e){var st=mstat(S[+e.dataset.i]);e.className="sd "+(st.open?"on":"off");e.title=st.tip;e.setAttribute("aria-label",st.tip)})}
 function list(){var h="";S.forEach(function(s,i){
 if(flt!=="all"&&s[2]!==flt)return;
 if(txt&&(s[0]+s[1]).toLowerCase().indexOf(txt)<0)return;
 var a=analyze(data[i],hz);
-h+='<button class="row" data-i="'+i+'" aria-current="'+(i===opn)+'"><span><span class="nm">'+s[0]+'</span><br><span class="tk">'+s[1]+' · '+s[7]+' · <bdi style="unicode-bidi:isolate;direction:ltr;white-space:nowrap">'+s[8]+'</bdi></span></span><span class="mini"><i style="width:'+a.up+'%"></i></span><span class="pc"><span class="s-up">▲ '+a.up+'%</span><span class="s-dn">▼ '+(100-a.up)+'%</span></span></button>'+(i===opn?'<div id="slot"></div>':'')});
+h+='<button class="row" data-i="'+i+'" aria-current="'+(i===opn)+'"><span><span class="nm">'+dot(i)+s[0]+'</span><br><span class="tk">'+s[1]+' · '+s[7]+' · <bdi style="unicode-bidi:isolate;direction:ltr;white-space:nowrap">'+s[8]+'</bdi></span></span><span class="mini"><i style="width:'+a.up+'%"></i></span><span class="pc"><span class="s-up">▲ '+a.up+'%</span><span class="s-dn">▼ '+(100-a.up)+'%</span></span></button>'+(i===opn?'<div id="slot"></div>':'')});
 $("list").parentNode.appendChild(DET);DET.hidden=true;
 $("list").innerHTML=h||'<div class="row" style="cursor:default">لا توجد نتائج. جرّب اسماً أو رمزاً آخر.</div>';
 var sl=$("slot");if(sl){sl.appendChild(DET);DET.hidden=false}}
@@ -159,7 +172,7 @@ var b=V.b,t=tf==="i"?tm(b.ts[i]):dl(b.ts[i]);
 $("tip").innerHTML=t+' &nbsp; O '+pr(b.o[i])+' &nbsp; H '+pr(b.h[i])+' &nbsp; L '+pr(b.l[i])+' &nbsp; C <b class="'+(b.c[i]>=b.o[i]?"s-up":"s-dn")+'">'+pr(b.c[i])+'</b>'}
 function det(){var s=S[sel],a=analyze(data[sel],hz),dn=100-a.up;
 var H={1:"غداً",5:"5 أيام",21:"شهر"};
-$("det").innerHTML='<div class="hd"><b>'+s[0]+' <span class="tk">'+s[1]+'</span></b><span class="px" id="px">'+f(a.last,a.last)+' '+s[3]+' <span class="'+(a.chg>=0?"s-up":"s-dn")+'">'+(a.chg>=0?"+":"")+(a.chg*100).toFixed(2)+'%</span></span></div>'
+$("det").innerHTML='<div class="hd"><b>'+dot(sel)+s[0]+' <span class="tk">'+s[1]+'</span></b><span class="px" id="px">'+f(a.last,a.last)+' '+s[3]+' <span class="'+(a.chg>=0?"s-up":"s-dn")+'">'+(a.chg>=0?"+":"")+(a.chg*100).toFixed(2)+'%</span></span></div>'
 +'<div class="hz">'+[1,5,21].map(function(k){return'<button aria-pressed="'+(hz===k)+'" data-h="'+k+'">'+H[k]+'</button>'}).join("")+'</div>'
 +'<div class="split" role="img" aria-label="احتمال الصعود '+a.up+' بالمئة والهبوط '+dn+' بالمئة"><div class="u" style="width:'+a.up+'%">'+a.up+'%</div><div class="d" style="width:'+dn+'%">'+dn+'%</div></div>'
 +'<div class="lg"><span class="gu">▲ <bdi dir="ltr">'+a.up+'%</bdi> احتمال الصعود</span><span class="gd">▼ <bdi dir="ltr">'+dn+'%</bdi> احتمال الهبوط</span></div>'
@@ -185,6 +198,7 @@ var d=new Date(j.updated);
 $("stamp").textContent="بيانات إغلاق يومية حقيقية، آخر تحديث: "+d.toLocaleString("ar-AE",{dateStyle:"medium",timeStyle:"short"})+(j.failed&&j.failed.length?" (تعذّر جلب: "+j.failed.join("، ")+")":"");
 render()}
 function load(){fetch("data/daily.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(onData).catch(function(e){$("stamp").textContent="تعذّر جلب البيانات: "+(e&&e.message?e.message:"خطأ غير معروف");$("det").hidden=true})}
+setInterval(dots,30000);
 load();
 </script>
 </body>
