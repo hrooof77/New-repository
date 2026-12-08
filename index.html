@@ -114,7 +114,11 @@ return{wd:p.weekday,d:p.year+"-"+p.month+"-"+p.day,m:(+p.hour)*60+(+p.minute)}}
 function mstat(s,now){var uae=s[2]==="uae",t=zt(uae?"Asia/Dubai":"America/New_York",now),
 wk=t.wd!=="Sat"&&t.wd!=="Sun"&&HOL[uae?"uae":"us"].indexOf(t.d)<0;
 if(uae){var o=wk&&t.m>=600&&t.m<900;return{open:o,tip:o?"سوق الإمارات مفتوح":"سوق الإمارات مغلق. يتداول من 10:00 ص إلى 3:00 م بتوقيت الإمارات"}}
-var o2=wk&&t.m>=570&&t.m<960;return{open:o2,tip:o2?"السوق الأمريكي مفتوح (الجلسة العادية)":"الجلسة العادية للسوق الأمريكي مغلقة. قد يتوفر تداول قبل الافتتاح وبعد الإغلاق وليلاً"}}
+var hol=HOL.us.indexOf(t.d)>=0,wd=t.wd,m=t.m,ss="";
+if(!hol){if(wd==="Sun"){if(m>=1260)ss="n"}
+else if(wd!=="Sat"){if(m<240)ss="n";else if(m<570)ss="p";else if(m<960)ss="r";else if(m<1200)ss="a";else if(m>=1260&&wd!=="Fri")ss="n"}}
+var T={n:"الجلسة الليلية (ممتدة، السيولة قليلة)",p:"جلسة ما قبل الافتتاح (ممتدة)",r:"الجلسة العادية",a:"جلسة ما بعد الإغلاق (ممتدة)"};
+return{open:!!ss,tip:ss?"السوق الأمريكي مفتوح: "+T[ss]:"السوق الأمريكي مغلق حالياً"}}
 function dot(i){var st=mstat(S[i]);return'<i class="sd '+(st.open?"on":"off")+'" data-i="'+i+'" title="'+st.tip+'" role="img" aria-label="'+st.tip+'"></i>'}
 function dots(){document.querySelectorAll(".sd").forEach(function(e){var st=mstat(S[+e.dataset.i]);e.className="sd "+(st.open?"on":"off");e.title=st.tip;e.setAttribute("aria-label",st.tip)})}
 function list(){var h="";S.forEach(function(s,i){
