@@ -81,7 +81,7 @@ h2{font-size:1rem;margin:16px 0 4px}
 <p class="warn">الاحتمالات مبنية على مؤشرات فنية تاريخية وتقدير إحصائي، ولا تضمن حركة السهم القادمة. هذا المحتوى لأغراض معلوماتية فقط وليس نصيحة استثمارية أو توصية بالشراء أو البيع. قرارك الاستثماري مسؤوليتك.</p>
 </div>
 <script>
-var S=[],data=[],opn=-1,DET=document.getElementById("det");DET.hidden=true;
+var S=[],data=[],LT={},UPD=0,LIVE={},opn=-1,DET=document.getElementById("det");DET.hidden=true;
 function rng(){}
 function sma(a,n,e){e=e===undefined?a.length:e;var x=a.slice(e-n,e);return x.reduce(function(s,y){return s+y},0)/n}
 function ema(a,n){var k=2/(n+1),e=a[0],o=[e];for(var i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
@@ -111,7 +111,7 @@ $("chips").innerHTML=c.map(function(x){return'<button aria-pressed="'+(flt===x[0
 var HOL={us:["2026-12-25","2027-01-01","2027-01-18","2027-02-15","2027-03-26"],uae:["2027-01-01"]};
 function zt(tz,now){var p={};new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now||new Date()).forEach(function(x){p[x.type]=x.value});
 return{wd:p.weekday,d:p.year+"-"+p.month+"-"+p.day,m:(+p.hour)*60+(+p.minute)}}
-function mstat(s,now){var uae=s[2]==="uae",t=zt(uae?"Asia/Dubai":"America/New_York",now),
+function sched(s,now){var uae=s[2]==="uae",t=zt(uae?"Asia/Dubai":"America/New_York",now),
 wk=t.wd!=="Sat"&&t.wd!=="Sun"&&HOL[uae?"uae":"us"].indexOf(t.d)<0;
 if(uae){var o=wk&&t.m>=600&&t.m<900;return{open:o,tip:o?"سوق الإمارات مفتوح":"سوق الإمارات مغلق. يتداول من 10:00 ص إلى 3:00 م بتوقيت الإمارات"}}
 var hol=HOL.us.indexOf(t.d)>=0,wd=t.wd,m=t.m,ss="";
@@ -119,6 +119,11 @@ if(!hol){if(wd==="Sun"){if(m>=1260)ss="n"}
 else if(wd!=="Sat"){if(m<240)ss="n";else if(m<570)ss="p";else if(m<960)ss="r";else if(m<1200)ss="a";else if(m>=1260&&wd!=="Fri")ss="n"}}
 var T={n:"الجلسة الليلية (ممتدة، السيولة قليلة)",p:"جلسة ما قبل الافتتاح (ممتدة)",r:"الجلسة العادية",a:"جلسة ما بعد الإغلاق (ممتدة)"};
 return{open:!!ss,tip:ss?"السوق الأمريكي مفتوح: "+T[ss]:"السوق الأمريكي مغلق حالياً"}}
+function mstat(s,now){var tk=s[1],b=sched(s,now),C={open:false,tip:s[2]==="uae"?"سوق الإمارات مغلق حالياً (لا توجد حركة حديثة)":"السوق مغلق حالياً (لا توجد حركة حديثة)"};
+if(tk in LIVE)return LIVE[tk]?{open:true,tip:b.open?b.tip:"مباشر الآن"}:C;
+if(!b.open)return b;
+if(LT[tk]&&UPD&&UPD-LT[tk]>2700)return C;
+return b}
 function dot(i){var st=mstat(S[i]);return'<i class="sd '+(st.open?"on":"off")+'" data-i="'+i+'" title="'+st.tip+'" role="img" aria-label="'+st.tip+'"></i>'}
 function dots(){document.querySelectorAll(".sd").forEach(function(e){var st=mstat(S[+e.dataset.i]);e.className="sd "+(st.open?"on":"off");e.title=st.tip;e.setAttribute("aria-label",st.tip)})}
 function list(){var h="";S.forEach(function(s,i){
@@ -154,7 +159,7 @@ var len=c.b.c.length;if(!zn)zn=c.def;zn=Math.max(10,Math.min(zn,len));zo=Math.ma
 $("cv").innerHTML=candles(c.b,zn,c.fx,zo);
 $("zb").innerHTML='<button data-z="in">＋ تكبير</button><button data-z="out">－ تصغير</button><button data-z="l">▶ أقدم</button><button data-z="r">◀ أحدث</button><button data-z="reset">إعادة ضبط</button><span class="sp"></span><span class="tk">'+V.n+' شمعة</span>';
 if(tf==="d"){$("cvn").textContent="شمعة لكل يوم. الأخضر: أغلق أعلى من افتتاحه، والأحمر: أغلق أدنى. مرّر الماوس أو الإصبع فوق الشموع لعرض التفاصيل."}
-else{var ir=intra[S[sel][1]],b=ir.bars,last=b.ts[len-1],liveNow=(Date.now()/1000-last)/60<=45;
+else{var ir=intra[S[sel][1]],b=ir.bars,last=b.ts[len-1],liveNow=(Date.now()/1000-last)/60<=45;LIVE[S[sel][1]]=liveNow;dots();
 $("cvn").innerHTML=(liveNow?'<span class="bdg"><i class="dot"></i>مباشر</span>':'<span class="bdg"><i class="dot off"></i>السوق مغلق حالياً</span>')+' · آخر شمعة '+tm(last)+' بتوقيت دبي · شمعة كل 5 دقائق · المصدر: '+(ir.source||'')+(liveNow?' · الشمعة الأخيرة تتحرك مع السعر. '+(WORKER?'تتجدد كل 5 ثوانٍ تقريباً (أسهم الإمارات متأخرة 15 دقيقة).':'تتجدد البيانات كل 10 دقائق تقريباً.'):'')}}
 function zoom(k){if(!cur())return;
 if(k==="in")zn=Math.round(zn*.6);else if(k==="out")zn=Math.round(zn/.6);
@@ -186,7 +191,7 @@ function render(){chips();list();if(opn>=0)det()}
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
 if(b.dataset.f){flt=b.dataset.f;chips();list()}
 else if(b.dataset.z){zoom(b.dataset.z)}
-else if(b.dataset.i){var ix=+b.dataset.i;
+else if(b.dataset.i){var ix=+b.dataset.i;LIVE={};
 if(opn===ix){opn=-1;list();return}
 sel=ix;opn=ix;zn=0;zo=0;list();det();var rw=document.querySelector('.row[data-i="'+ix+'"]');if(rw)rw.scrollIntoView({behavior:"smooth",block:"start"})}
 else if(b.dataset.h){hz=+b.dataset.h;list();det()}
@@ -198,6 +203,7 @@ function onData(j){
 if(!j||!j.stocks||!j.stocks.length){$("stamp").textContent="لا توجد بيانات حالياً. حدّث الصفحة بعد قليل.";$("det").hidden=true;return}
 S=j.stocks.map(function(x){return[x.n,x.t,x.m,x.c,0,0,0,x.x,x.d]});
 data=j.stocks.map(function(x){return{p:x.p,c:x.p,v:x.v,o:x.o,h:x.h,l:x.l,ts:x.ts}});
+LT={};j.stocks.forEach(function(x){if(x.lt)LT[x.t]=x.lt});UPD=new Date(j.updated).getTime()/1000;
 var d=new Date(j.updated);
 $("stamp").textContent="بيانات إغلاق يومية حقيقية، آخر تحديث: "+d.toLocaleString("ar-AE",{dateStyle:"medium",timeStyle:"short"})+(j.failed&&j.failed.length?" (تعذّر جلب: "+j.failed.join("، ")+")":"");
 render()}

@@ -62,7 +62,8 @@ def main():
             print("RESOLVED", s["t"], "->", sym)
         items.append({"n": s["n"], "t": s["t"], "m": s["m"], "c": s["c"], "x": s["x"],
                       "d": s["d"] + " · Yahoo", "p": d["c"], "v": d["v"], "o": d["o"],
-                      "h": d["h"], "l": d["l"], "ts": d["ts"]})
+                      "h": d["h"], "l": d["l"], "ts": d["ts"],
+                      "lt": i["ts"][-1] if i else None})
         if i:
             json.dump({"ticker": s["t"], "source": "Yahoo", "prevClose": i["prevClose"],
                        "bars": {k: i[k] for k in ("ts", "o", "h", "l", "c", "v")}},
