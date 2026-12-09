@@ -81,7 +81,7 @@ h2{font-size:1rem;margin:16px 0 4px}
 <p class="warn">الاحتمالات مبنية على مؤشرات فنية تاريخية وتقدير إحصائي، ولا تضمن حركة السهم القادمة. هذا المحتوى لأغراض معلوماتية فقط وليس نصيحة استثمارية أو توصية بالشراء أو البيع. قرارك الاستثماري مسؤوليتك.</p>
 </div>
 <script>
-var S=[],data=[],LT={},UPD=0,LIVE={},opn=-1,DET=document.getElementById("det");DET.hidden=true;
+var S=[],data=[],LT={},LU={},UPD=0,LIVE={},opn=-1,DET=document.getElementById("det");DET.hidden=true;
 function rng(){}
 function sma(a,n,e){e=e===undefined?a.length:e;var x=a.slice(e-n,e);return x.reduce(function(s,y){return s+y},0)/n}
 function ema(a,n){var k=2/(n+1),e=a[0],o=[e];for(var i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
@@ -122,8 +122,13 @@ return{open:!!ss,tip:ss?"السوق الأمريكي مفتوح: "+T[ss]:"الس
 function mstat(s,now){var tk=s[1],b=sched(s,now),C={open:false,tip:s[2]==="uae"?"سوق الإمارات مغلق حالياً (لا توجد حركة حديثة)":"السوق مغلق حالياً (لا توجد حركة حديثة)"};
 if(tk in LIVE)return LIVE[tk]?{open:true,tip:b.open?b.tip:"مباشر الآن"}:C;
 if(!b.open)return b;
-if(LT[tk]&&UPD&&UPD-LT[tk]>2700)return C;
+var uu=LU[tk]||UPD;if(LT[tk]&&uu&&uu-LT[tk]>2700)return C;
 return b}
+function pollStatus(){if(!WORKER||!S.length||document.hidden)return;
+var ys=function(x){return x[2]==="uae"?x[1]+".AE":x[1]},all=S.map(ys),i;
+for(i=0;i<all.length;i+=24){(function(g){
+fetch(WORKER+"/status?t="+encodeURIComponent(g.join(",")),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){
+var now=Date.now()/1000;S.forEach(function(x){var v=o[ys(x)];if(v){LT[x[1]]=v;LU[x[1]]=now}});dots()}).catch(function(){})})(all.slice(i,i+24))}}
 function dot(i){var st=mstat(S[i]);return'<i class="sd '+(st.open?"on":"off")+'" data-i="'+i+'" title="'+st.tip+'" role="img" aria-label="'+st.tip+'"></i>'}
 function dots(){document.querySelectorAll(".sd").forEach(function(e){var st=mstat(S[+e.dataset.i]);e.className="sd "+(st.open?"on":"off");e.title=st.tip;e.setAttribute("aria-label",st.tip)})}
 function list(){var h="";S.forEach(function(s,i){
@@ -206,9 +211,10 @@ data=j.stocks.map(function(x){return{p:x.p,c:x.p,v:x.v,o:x.o,h:x.h,l:x.l,ts:x.ts
 LT={};j.stocks.forEach(function(x){if(x.lt)LT[x.t]=x.lt});UPD=new Date(j.updated).getTime()/1000;
 var d=new Date(j.updated);
 $("stamp").textContent="بيانات إغلاق يومية حقيقية، آخر تحديث: "+d.toLocaleString("ar-AE",{dateStyle:"medium",timeStyle:"short"})+(j.failed&&j.failed.length?" (تعذّر جلب: "+j.failed.join("، ")+")":"");
-render()}
+render();pollStatus()}
 function load(){fetch("data/daily.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(onData).catch(function(e){$("stamp").textContent="تعذّر جلب البيانات: "+(e&&e.message?e.message:"خطأ غير معروف");$("det").hidden=true})}
 setInterval(dots,30000);
+setInterval(pollStatus,30000);
 load();
 </script>
 </body>
