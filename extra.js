@@ -31,8 +31,22 @@ function extra(){
   var n=Math.floor(Math.min(c*r/100/(e-s),c*.25/e));
   q("res").textContent="الكمية: "+n+" سهم، القيمة: "+(n*e).toFixed(2)+"، الخسارة عند الوقف: "+(n*(e-s)).toFixed(2)+" (الحد الأقصى للسهم 25% من رأس المال، بدون العمولات)"};
 }
+var pk=document.createElement("section");$("list").parentNode.insertBefore(pk,$("list"));
+function picks(){
+ if(!S.length)return;
+ var all=S.map(function(s,i){var a=analyze(data[i],hz),b=(BT[s[1]]||{})[hz],ok=false,acc=0;
+  if(b&&b[0]){acc=Math.round(b[1]/b[0]*100);ok=b[0]>=30&&acc>Math.max(b[2],b[0]-b[2])/b[0]*100+5}
+  return{s:s,a:a,b:b,acc:acc,ok:ok}}).filter(function(x){return x.a.up>=60&&(flt==="all"||x.s[2]===flt)})
+  .sort(function(x,y){return(y.ok-x.ok)||(y.a.up-x.a.up)}).slice(0,5);
+ pk.innerHTML="<h2>ترشيحات للمتابعة</h2>"+(all.map(function(x){
+  var why=x.a.I.filter(function(r){return r[1]>.15}).map(function(r){return r[0]}).join("، "),n=(NW[x.s[1]]||[]).length;
+  return"<p><b>"+esc(x.s[0])+"</b> — صعود "+x.a.up+"%<br><span class='tk'>السبب: "+(why||"مجموع المؤشرات")+
+  "<br>"+(x.ok?"✅ دقته التاريخية "+x.acc+"% من "+x.b[0]+" إشارة":"⚠️ لم يثبت تفوقه في الاختبار")+" · أخبار حديثة: "+n+"</span></p>"}).join("")
+  ||"<p class='tk'>لا توجد إشارات قوية حالياً.</p>")+"<p class='tk'>ترتيب آلي للمتابعة وليس توصية بالشراء. الأخبار لا تدخل في الترتيب.</p>";
+}
+var oldList=list;list=function(){oldList();picks()};
 var old=det;det=function(){old();extra()};
 function get(n){return fetch("data/"+n+".json").then(function(r){return r.ok?r.json():{}}).catch(function(){return{}})}
-Promise.all([get("backtest"),get("news")]).then(function(x){BT=x[0];NW=x[1];if(opn>=0)det()});
+Promise.all([get("backtest"),get("news")]).then(function(x){BT=x[0];NW=x[1];if(S.length){list();if(opn>=0)det()}});
 setInterval(check,60000);setTimeout(check,5000);
 })();
