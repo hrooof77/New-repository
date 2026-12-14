@@ -74,6 +74,12 @@ def main():
     json.dump({"stocks": items, "failed": failed, "updated": datetime.now(timezone.utc).isoformat()},
               open(os.path.join(OUT, "daily.json"), "w"), separators=(",", ":"))
 
+    try:
+        import extras
+        extras.run(OUT)
+    except Exception as e:
+        print("EXTRAS ERR", e)
+
 
 if __name__ == "__main__":
     main()
